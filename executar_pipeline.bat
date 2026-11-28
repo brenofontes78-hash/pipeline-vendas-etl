@@ -1,4 +1,7 @@
 @echo off
-cd /d D:\Usuario\Downloads\PROJETOS\pipeline_vendas
-python Scripts\main.py
+
+cd /d "%~dp0"
+
+python scripts\main.py
+
 pause

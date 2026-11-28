@@ -1,34 +1,43 @@
 import logging
+import time
+from pathlib import Path
 
 from extract import extract_data
-from transform import transform_data
 from load import load_data
+from transform import transform_data
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+LOGS_DIR = PROJECT_ROOT / "logs"
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
 
 logging.basicConfig(
-    filename="logs/pipeline.log",
-    encoding="utf-8",
     level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s"
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler(LOGS_DIR / "pipeline.log", encoding="utf-8"),
+        logging.StreamHandler(),
+    ],
 )
 
+logger = logging.getLogger(__name__)
 
-def main():
+
+def main() -> None:
+
+    inicio = time.perf_counter()
 
     try:
+        logger.info("Iniciando pipeline de vendas.")
 
-        df = extract_data()
+        data = extract_data()
+        data = transform_data(data)
+        load_data(data)
 
-        df = transform_data(df)
+    except Exception:
+        logger.exception("Pipeline interrompido.")
+        raise
 
-        load_data(df)
-
-        logging.info("Pipeline executada com sucesso")
-
-
-    except Exception as e:
-
-        logging.error(f"Pipeline interrompida: {e}")
+    logger.info(f"Pipeline concluído em {time.perf_counter() - inicio:.2f}s.")
 
 
 if __name__ == "__main__":

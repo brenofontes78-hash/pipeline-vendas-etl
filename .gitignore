@@ -1,12 +1,10 @@
 __pycache__/
 *.pyc
-
 .env
-
 logs/*.log
-
+data/processed/
 venv/
 .venv/
-
 .vscode/
 .idea/
+.pytest_cache/

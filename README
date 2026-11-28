@@ -1,127 +1,168 @@
+> Pipeline ETL de Vendas
 
-🡪 Pipeline ETL de Vendas
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-➔ Sobre o projeto
+➞ Sobre o projeto
 
-Este projeto foi desenvolvido em Python para simular um fluxo de dados de vendas utilizando um pipeline ETL.
+Pipeline ETL em Python que lê um CSV de vendas, limpa e padroniza os dados com Pandas e gera uma planilha Excel pronta para análise.
 
-O processo recebe dados brutos em formato CSV, realiza a limpeza e transformação das informações com Pandas e, em seguida, armazena os dados tratados em um banco PostgreSQL.
+O arquivo de origem tem 15 linhas com problemas de qualidade: preço ausente, preço inválido, quantidade negativa, data vazia, cliente em branco e um `id_venda` repetido. Após o tratamento, 11 linhas válidas são gravadas em `data/processed/dados_limpos.xlsx`.
 
-Durante a execução, o pipeline registra logs das etapas realizadas, possui tratamento de erros e pode ser executado automaticamente utilizando o Windows Task Scheduler.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-➔ Tecnologias
-
-- Python
-- Pandas
-- PostgreSQL
-- SQLAlchemy
-- Logging
-- Windows Task Scheduler
-- Git/GitHub
-
-➔ Arquitetura
+➞ Arquitetura
 
 ```
-
-CSV (Dados Brutos)
-|
-v
-Extract
-|
-v
-Transform (Pandas)
-|
-v
-Load (PostgreSQL)
-|
-v
+CSV (dados brutos)
+        │
+        ▼
+Extract (Pandas)
+        │
+        ▼
+Transform (limpeza e padronização)
+        │
+        ▼
+Load (Excel com OpenPyXL)
+        │
+        ▼
 Logs
-
 ```
 
-➔ Estrutura do projeto
+Cada etapa fica em um módulo próprio dentro de `scripts/`. Os logs são gravados em `logs/pipeline.log` e no terminal. Uma falha é registrada com traceback e interrompe o processo com código de saída diferente de zero.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+➞ Estrutura do projeto
 
 ```
-
 pipeline_vendas/
-
 ├── data/
-│   └── raw/
-
+│   ├── raw/
+│   │   └── vendas.csv
+│   └── processed/
+│       └── dados_limpos.xlsx
 ├── logs/
-
 ├── scripts/
 │   ├── extract.py
 │   ├── transform.py
 │   ├── load.py
 │   └── main.py
-
+├── tests/
+│   ├── conftest.py
+│   ├── test_extract.py
+│   ├── test_transform.py
+│   ├── test_load.py
+│   └── test_main.py
+├── .gitignore
+├── executar_pipeline.bat
+├── pytest.ini
 ├── requirements.txt
+└── requirements-dev.txt
+```
 
-└── README.md
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-````
+➞ Modelo de dados
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+| Coluna | Tipo | Descrição |
+|---|---|---|
+| `id_venda` | inteiro | Identificador da venda |
+| `data` | data | Data da venda |
+| `cliente` | texto | Nome do cliente |
+| `produto` | texto | Produto vendido |
+| `quantidade` | inteiro | Unidades vendidas |
+| `preco_unitario` | decimal | Preço unitário em reais |
+| `estado` | texto | Sigla do estado |
 
-➔ Funcionalidades
+A planilha é gravada na aba `vendas`, com cabeçalho em negrito, painel congelado na primeira linha, filtro automático, datas no formato `DD/MM/YYYY` e preços no formato `R$ #,##0.00`.
 
-- Leitura de dados a partir de arquivos CSV
-- Limpeza e organização dos dados
-- Conversão e padronização de tipos
-- Remoção de registros duplicados
-- Tratamento de dados ausentes
-- Envio dos dados tratados para PostgreSQL
-- Geração de logs durante a execução
-- Tratamento de possíveis erros no processo
-- Automação da execução do pipeline
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+➞ Regras de tratamento
 
-➔ Como executar
+- **Codificação:** o CSV é lido em UTF-8.
+- **Cliente:** espaços são removidos; campo vazio vira `desconhecido`.
+- **Produto:** campo vazio vira `sem produto`.
+- **Estado:** campo vazio vira `nao informado`.
+- **Preço:** aceita `3500.0`, `R$ 1.234,56`, `1,234.56`, `80,00` e `R$ 950`. Valores vazios ou não numéricos são descartados com log.
+- **Quantidade:** precisa ser inteira e maior ou igual a 1. Negativas e fracionárias são descartadas com log.
+- **Data:** aceita ISO (`2026-01-03`) e brasileira (`04/01/2026`, com dia primeiro). Datas inválidas ou vazias são descartadas com log.
+- **Duplicatas:** linhas idênticas e `id_venda` repetido são removidos, mantendo a primeira ocorrência válida.
 
-# 1. Clone o repositório
+Resultado da execução com o CSV do projeto:
 
-```bash
-git clone https://github.com/brenofontes78-hash/pipeline-vendas-etl.git
-````
+| Etapa | Linhas |
+|---|---:|
+| Entrada | 15 |
+| Sem preço válido | 2 |
+| Quantidade inválida | 1 |
+| Data ausente | 1 |
+| Saída | 11 |
 
-# 2. Instale as dependências
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-```bash
+➞ Tecnologias
+
+- Python
+- Pandas
+- OpenPyXL
+- Logging
+- Windows Task Scheduler
+- pytest
+- Git e GitHub
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+➞ Como executar
+
+Instale as dependências:
+
+```
 pip install -r requirements.txt
 ```
 
-# 3. Configure as credenciais do PostgreSQL
+Execute o pipeline:
 
-Configure os dados de conexão com o banco antes de executar o pipeline.
-
-# 4. Execute o pipeline
-
-```bash
+```
 python scripts/main.py
 ```
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+No Windows, `executar_pipeline.bat` executa o mesmo comando a partir da pasta do projeto. O `.bat` pode ser agendado no Windows Task Scheduler.
 
-➔ Exemplo de execução
+A planilha é gerada em `data/processed/dados_limpos.xlsx`. O diretório é criado automaticamente quando não existe.
 
-INFO - Iniciando pipeline
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-INFO - Extração concluída
+➞ Exemplo de execução
 
-INFO - Transformação concluída
+```
+INFO - Iniciando pipeline de vendas.
+INFO - Extração concluída: 15 linha(s) de vendas.csv.
+WARNING - 2 linha(s) sem preço válido descartada(s).
+WARNING - 1 linha(s) com quantidade inválida descartada(s).
+WARNING - 1 linha(s) com data inválida descartada(s).
+INFO - Transformação concluída: 15 linha(s) de entrada, 11 linha(s) válida(s).
+INFO - Carregamento concluído: 11 linha(s) em data/processed/dados_limpos.xlsx.
+INFO - Pipeline concluído em 0.07s.
+```
 
-INFO - Carregamento concluído
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-INFO - Pipeline finalizado com sucesso
+➞ Testes
 
-➔ Autor
+```
+pip install -r requirements-dev.txt
+python -m pytest
+```
 
-🡪 Breno
+A suíte cobre a leitura do CSV, a validação de colunas, as regras de preço, quantidade e data, a deduplicação, os preenchimentos padrão, a geração e formatação da planilha e a propagação de falhas no `main`.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+30 passed
+```
 
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+➞ Autor
+
+Breno
