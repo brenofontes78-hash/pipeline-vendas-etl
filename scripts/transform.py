@@ -15,11 +15,16 @@ def transform_data(dados):
             errors='coerce'
         )
 
-       
+      
+        dados['cliente'] = dados['cliente'].fillna('desconhecido').astype(str).str.replace('JoÃ£o', 'João', regex=False)
+        dados['cliente'] = dados['cliente'].fillna('desconhecido')
+        
+        dados = dados[dados['quantidade'] >= 1]
         dados['data'] = pd.to_datetime(
             dados['data'],
             errors='coerce'
-        )
+        ).dt.strftime("%d/%m/%Y")
+
 
         dados = dados
         dados = dados.dropna()

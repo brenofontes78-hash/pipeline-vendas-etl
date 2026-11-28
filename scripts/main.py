@@ -7,6 +7,7 @@ from load import load_data
 
 logging.basicConfig(
     filename="logs/pipeline.log",
+    encoding="utf-8",
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
